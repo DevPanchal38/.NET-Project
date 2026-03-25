@@ -1,0 +1,247 @@
+================================================================================
+  STUDENT INTERNSHIP SYSTEM — PROJECT EXPLANATION
+================================================================================
+
+This is a full-stack web application that lets students browse internships and
+apply to them, while admins manage companies, internships, and applications.
+
+No login or authentication is required. Anyone can use the system directly.
+
+================================================================================
+  TECHNOLOGY STACK
+================================================================================
+
+  Backend:   .NET 10 / ASP.NET Core Web API
+  Database:  SQLite (file: InternshipSystem.db, created automatically)
+  ORM:       Entity Framework Core 8
+  Frontend:  Angular 21 (standalone components, no NgModules)
+  Language:  C# (backend), TypeScript (frontend)
+
+================================================================================
+  HOW TO RUN
+================================================================================
+
+  BACKEND
+  -------
+  Folder: StudentInternshipSystem.Backend\
+  Command: dotnet run
+  Runs at: http://localhost:5000
+  API docs (Swagger): http://localhost:5000/swagger
+
+  FRONTEND
+  --------
+  Folder: StudentInternshipSystem.Frontend\
+  Command: npm install  (first time only)
+           ng serve
+  Runs at: http://localhost:4200
+
+  NOTE: Start the backend FIRST, then the frontend.
+
+================================================================================
+  PROJECT STRUCTURE
+================================================================================
+
+  e:\.Net Project\
+  ├── StudentInternshipSystem.Backend\       ← .NET Web API
+  │   ├── Program.cs                         ← App startup + seed data
+  │   ├── appsettings.json                   ← DB connection string
+  │   ├── InternshipSystem.db                ← SQLite database file
+  │   ├── Data\
+  │   │   └── ApplicationDbContext.cs        ← EF Core database context
+  │   ├── Models\                            ← Database table definitions
+  │   │   ├── User.cs                        ← Student (Id, Name, Dept, Skills)
+  │   │   ├── Company.cs                     ← Company (Id, Name, Location, Website)
+  │   │   ├── Internship.cs                  ← Internship (Id, Title, CompanyId, ...)
+  │   │   └── Application.cs                 ← Application (StudentId, InternshipId, Status)
+  │   ├── DTOs\
+  │   │   └── Dtos.cs                        ← Request/Response shapes for the API
+  │   └── Controllers\                       ← API endpoints
+  │       ├── UsersController.cs             ← GET /api/users
+  │       ├── CompaniesController.cs         ← CRUD /api/companies
+  │       ├── InternshipsController.cs       ← CRUD /api/internships
+  │       ├── ApplicationsController.cs      ← CRUD /api/applications
+  │       └── DashboardController.cs         ← GET /api/dashboard/admin + /student
+  │
+  └── StudentInternshipSystem.Frontend\      ← Angular App
+      └── src\
+          ├── main.ts                        ← App bootstrap entry point
+          ├── index.html                     ← HTML shell
+          ├── styles.css                     ← Global styles
+          ├── environments\
+          │   └── environment.ts             ← API base URL (http://127.0.0.1:5000/api)
+          └── app\
+              ├── app.component.ts           ← Root component (just <router-outlet>)
+              ├── app.config.ts              ← Router config (hash routing, interceptor)
+              ├── app.routes.ts              ← URL routing definitions
+              ├── services\
+              │   ├── api.service.ts         ← All HTTP calls to backend
+              │   ├── student.service.ts     ← Remembers which student is selected
+              │   └── auth.interceptor.ts    ← HTTP interceptor (passthrough, no auth)
+              ├── student\                   ← Student Portal pages
+              │   ├── student-dashboard.component.ts      ← Dashboard with stats
+              │   ├── internship-list.component.ts        ← Browse & apply to internships
+              │   └── student-applications.component.ts   ← View my applications
+              └── admin\                     ← Admin Panel pages
+                  ├── admin-dashboard.component.ts        ← Overview stats
+                  ├── company-manage.component.ts         ← Add/view companies
+                  ├── internship-manage.component.ts      ← Add/view internships
+                  └── application-review.component.ts     ← Review & update status
+
+================================================================================
+  DATABASE TABLES
+================================================================================
+
+  Users (students)
+  ----------------
+  Id         int         Primary key
+  Name       string      Student full name
+  Department string      e.g. "Computer Science"
+  Skills     string      e.g. "C#, Angular, SQL"
+
+  Companies
+  ---------
+  Id         int         Primary key
+  Name       string      Company name
+  Location   string      e.g. "New York, USA"
+  Website    string      URL (optional)
+
+  Internships
+  -----------
+  Id           int       Primary key
+  Title        string    e.g. "Frontend Developer Intern"
+  Description  string    Full description
+  CompanyId    int       Foreign key → Companies
+  Duration     string    e.g. "3 Months"
+  Stipend      decimal   Monthly pay (optional)
+  CreatedDate  datetime  Auto-set when created
+
+  Applications
+  ------------
+  Id            int      Primary key
+  StudentId     int      Foreign key → Users
+  InternshipId  int      Foreign key → Internships
+  Status        string   "Pending" / "Selected" / "Rejected"
+  AppliedDate   datetime Auto-set when applied
+
+  RELATIONSHIPS:
+  - One Company  → Many Internships
+  - One Student  → Many Applications
+  - One Internship → Many Applications
+  - One Application = One Student + One Internship
+
+================================================================================
+  API ENDPOINTS (Backend)
+================================================================================
+
+  USERS
+  GET    /api/users                   → List all students
+
+  COMPANIES
+  GET    /api/companies               → List all companies
+  GET    /api/companies/{id}          → Get one company
+  POST   /api/companies               → Create company
+  PUT    /api/companies/{id}          → Update company
+  DELETE /api/companies/{id}          → Delete company
+
+  INTERNSHIPS
+  GET    /api/internships             → List all internships (with company name)
+  GET    /api/internships/{id}        → Get one internship
+  POST   /api/internships             → Create internship
+  DELETE /api/internships/{id}        → Delete internship
+
+  APPLICATIONS
+  GET    /api/applications            → List all applications (with student/internship/company)
+  GET    /api/applications/{id}       → Get one application
+  POST   /api/applications            → Apply to internship
+  PUT    /api/applications/{id}/status → Update status (Pending/Selected/Rejected)
+
+  DASHBOARD
+  GET    /api/dashboard/admin         → Stats: total students, companies, internships, apps, pending
+  GET    /api/dashboard/student?studentId={id} → Stats for one student
+
+================================================================================
+  FRONTEND PAGES & ROUTING
+================================================================================
+
+  URL                          Component                      Purpose
+  ---                          ---------                      -------
+  /student                     StudentDashboardComponent      Student home + stats
+  /student/internships         InternshipListComponent        Browse & apply
+  /student/applications        StudentApplicationsComponent   My applications
+  /admin                       AdminDashboardComponent        Admin home + stats
+  /admin/companies             CompanyManageComponent         Manage companies
+  /admin/internships           InternshipManageComponent      Manage internships
+  /admin/applications          ApplicationReviewComponent     Review applications
+
+  Hash routing is used (URLs look like /#/student) so page refresh works correctly.
+
+================================================================================
+  KEY FEATURES EXPLAINED
+================================================================================
+
+  1. NO LOGIN REQUIRED
+     -----------------
+     Authentication was removed. There is a student dropdown selector on each
+     student page to switch between students. This simulates "being" a student
+     without needing passwords.
+
+  2. STUDENT SELECTOR (StudentService)
+     -----------------------------------
+     A shared Angular service (StudentService) remembers which student is
+     currently selected. When you pick "John Doe" on the Dashboard, the same
+     selection carries over to Browse and My Applications automatically.
+
+  3. APPLY NOW FLOW
+     ---------------
+     - On /student/internships, select a student and click "Apply Now"
+     - The button shows "Applying..." while the request runs
+     - On success: shows "Applied successfully! Redirecting..." for 1.5 seconds
+     - Then navigates to /student/applications where the new entry is visible
+     - If already applied: shows error message, button stays disabled
+
+  4. DUPLICATE PREVENTION
+     ----------------------
+     Backend checks if the student already applied to the same internship.
+     Returns 400 Bad Request with message "Already applied to this internship".
+
+  5. ADMIN STATUS UPDATES
+     ----------------------
+     On /admin/applications, there is a dropdown per row to change the status.
+     Selecting a new status (Pending → Selected / Rejected) instantly saves to DB.
+
+  6. SEED DATA
+     ----------
+     On first run, Program.cs seeds 20 students, 20 companies, 20 internships,
+     and 20 applications automatically. Only runs once (checks if DB is empty).
+
+================================================================================
+  COMMON ISSUES & SOLUTIONS
+================================================================================
+
+  Problem: Page shows 404 on refresh
+  Fix: Hash routing enabled in app.config.ts with withHashLocation()
+
+  Problem: Stats show 0
+  Fix: Angular templates use camelCase (totalStudents) to match JSON from backend
+
+  Problem: Sidebar link requires double-click
+  Fix: onSameUrlNavigation: 'reload' in router config + runGuardsAndResolvers: 'always'
+
+  Problem: Student selector not working
+  Fix: Use native (change) event with Number() cast instead of [(ngModel)]
+
+  Problem: Backend build fails (file locked)
+  Fix: Kill the old process with: taskkill /F /IM dotnet.exe
+
+================================================================================
+  SEED DATA SUMMARY (20 entries each)
+================================================================================
+
+  Students: John Doe, Jane Smith, Michael Johnson, Emily Davis, ... (20 total)
+  Companies: TechCorp, InnovateSoft, DataVision, CloudNine, ... (20 total)
+  Internships: Frontend Developer Intern, Data Analyst Intern, ... (20 total)
+  Applications: Pre-seeded so dashboard stats are non-zero on first run
+
+================================================================================
+  END OF EXPLANATION
+================================================================================
